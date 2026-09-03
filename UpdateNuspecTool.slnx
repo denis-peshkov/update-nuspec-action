@@ -111,6 +111,12 @@
   <Folder Name="/docs/">
     <File Path="docs\ci-cd.md" />
     <File Path="docs\distribution.md" />
+    <File Path="docs\readme-icons\fork-dark.svg" />
+    <File Path="docs\readme-icons\fork-light.svg" />
+    <File Path="docs\readme-icons\star-dark.svg" />
+    <File Path="docs\readme-icons\star-light.svg" />
+    <File Path="docs\readme-icons\watch-dark.svg" />
+    <File Path="docs\readme-icons\watch-light.svg" />
   </Folder>
   <Folder Name="/docs/examples/">
     <File Path="docs\examples\github-actions-cross-identity.png" />
