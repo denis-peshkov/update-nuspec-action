@@ -29,6 +29,7 @@ pub enum ProcessStatus {
     Completed,
     ProjectNameNotFound,
     ProjectFileNotFound,
+    TargetFrameworksNotFound,
 }
 
 #[derive(Debug)]

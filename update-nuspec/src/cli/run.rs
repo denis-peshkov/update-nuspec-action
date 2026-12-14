@@ -79,6 +79,12 @@ fn update_nuspec_files(path: &Path, dry_run: bool, console: &Console) -> Result<
                     Color::Red,
                 );
             }
+            result if result.status == ProcessStatus::TargetFrameworksNotFound => {
+                console.write_line(
+                    "TargetFramework / TargetFrameworks not found in csproj; cannot sync dependencies.",
+                    Color::Red,
+                );
+            }
             result => {
                 if let Some(comparison) = &result.comparison {
                     console.show_result(comparison);

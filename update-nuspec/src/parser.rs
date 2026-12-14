@@ -42,13 +42,19 @@ pub fn get_package_references_for_target_framework(
 
 pub fn get_package_references(project_xml: &str) -> Result<Vec<Dependency>, String> {
     let document = Document::parse(project_xml).map_err(|error| error.to_string())?;
-    let target_framework = get_primary_target_framework(&document);
+    let frameworks = get_target_frameworks_from_document(&document);
+    let target_framework = frameworks.first().cloned().unwrap_or_default();
     let properties = build_properties_for_target_framework(&document, &target_framework);
     Ok(collect_package_references(
         &document,
         &target_framework,
         &properties,
     ))
+}
+
+pub fn get_target_frameworks(project_xml: &str) -> Result<Vec<String>, String> {
+    let document = Document::parse(project_xml).map_err(|error| error.to_string())?;
+    Ok(get_target_frameworks_from_document(&document))
 }
 
 pub fn condition_applies_to_target_framework(condition: Option<&str>, target_framework: &str) -> bool {
@@ -78,7 +84,7 @@ pub fn condition_applies_to_target_framework(condition: Option<&str>, target_fra
     false
 }
 
-fn get_primary_target_framework(document: &Document<'_>) -> String {
+fn get_target_frameworks_from_document(document: &Document<'_>) -> Vec<String> {
     let unconditional = document
         .descendants()
         .filter(|node| node.tag_name().name() == "PropertyGroup")
@@ -86,10 +92,15 @@ fn get_primary_target_framework(document: &Document<'_>) -> String {
 
     for property_group in unconditional {
         for child in property_group.children().filter(|node| node.is_element()) {
-            if child.tag_name().name() == "TargetFramework" {
+            if child.tag_name().name() == "TargetFrameworks" {
                 let value = child.text().unwrap_or_default().trim();
                 if !value.is_empty() {
-                    return value.to_string();
+                    return value
+                        .split(';')
+                        .map(str::trim)
+                        .filter(|part| !part.is_empty())
+                        .map(str::to_string)
+                        .collect();
                 }
             }
         }
@@ -101,21 +112,16 @@ fn get_primary_target_framework(document: &Document<'_>) -> String {
         .filter(|node| node.attribute("Condition").is_none())
     {
         for child in property_group.children().filter(|node| node.is_element()) {
-            if child.tag_name().name() == "TargetFrameworks" {
+            if child.tag_name().name() == "TargetFramework" {
                 let value = child.text().unwrap_or_default().trim();
                 if !value.is_empty() {
-                    return value
-                        .split(';')
-                        .map(str::trim)
-                        .find(|part| !part.is_empty())
-                        .unwrap_or_default()
-                        .to_string();
+                    return vec![value.to_string()];
                 }
             }
         }
     }
 
-    String::new()
+    Vec::new()
 }
 
 fn build_properties_for_target_framework(

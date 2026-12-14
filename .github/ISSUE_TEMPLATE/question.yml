@@ -1,0 +1,55 @@
+name: Question
+description: Usage question, CI integration help, or unclear behavior — not a confirmed bug.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template when you are **not sure** the behavior is a bug, or you need guidance integrating update-nuspec (GitHub Action, CLI, or Azure DevOps).
+
+        If you have a **reproducible defect**, use **Bug report** instead.
+
+        **Do not post** live tokens or production secrets.
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Verification
+      options:
+        - label: I searched [issues](https://github.com/denis-peshkov/update-nuspec-action/issues?q=is%3Aissue) and the [README](https://github.com/denis-peshkov/update-nuspec-action/blob/master/README.md) first.
+          required: true
+
+  - type: input
+    id: package-version
+    attributes:
+      label: update-nuspec version (if applicable)
+      placeholder: "x.y.z or @vX.Y.Z"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel (if applicable)
+      options:
+        - GitHub Action
+        - CLI
+        - Azure DevOps
+        - Not sure / N/A
+    validations:
+      required: false
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to achieve? Include TFMs, `dir` / flags, and flat vs grouped nuspec if relevant.
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      description: Workflow YAML, CLI args, docs links, redacted logs.
+    validations:
+      required: false

@@ -71,14 +71,14 @@ That works only after the formula is merged into [Homebrew/homebrew-core](https:
 | Detect formula in core | HTTP check on `Formula/u/update-nuspec.rb` in homebrew-core |
 | inline in action | **If not in core:** `brew install --build-from-source`, `brew test`, `brew audit --strict --new` on formula draft (Release URL) |
 | `publish-homebrew-core-pr.sh` | **If not in core:** push to fork, open upstream PR with full Homebrew PR template (`gh` + REST fallback; fails CI if PR cannot be created) |
-| `brew bump-formula-pr` | **If in core:** open version-bump PR (needs `HOMEBREW_GITHUB_API_KEY`) |
+| `brew bump-formula-pr` | **If in core:** open version-bump PR (needs `GH_FORK_TOKEN`) |
 
 ### Secrets
 
 | Secret | Purpose |
 |--------|---------|
-| `TAGTOKEN` | Moving git tags in `push-tags`; Homebrew fork push / initial PR (`repo` scope) |
-| `HOMEBREW_GITHUB_API_KEY` | [Classic PAT](https://docs.brew.sh/How-To-Open-a-Homebrew-Pull-Request#generating-a-personal-access-token-classic) with **`public_repo`** for `gh pr create`, REST PR API, and `brew bump-formula-pr`. If PR creation fails, CI also retries with `TAGTOKEN`. Without `public_repo` you get `Resource not accessible by personal access token (createPullRequest)`. |
+| `TAGTOKEN` | Moving git tags in `push-tags`; Homebrew fork push / preview tap (`repo` scope) — not used to open the homebrew-core PR |
+| `GH_FORK_TOKEN` | [Classic PAT](https://docs.brew.sh/How-To-Open-a-Homebrew-Pull-Request#generating-a-personal-access-token-classic) with **`public_repo`** for `gh pr create`, REST PR API, and `brew bump-formula-pr`. Required for opening the homebrew-core PR — **no** TAGTOKEN fallback. Without a valid classic token you get `401`/`403` / `Resource not accessible by personal access token (createPullRequest)`. |
 | `CHOCOLATEY_API_KEY` | API key for `publish-chocolatey` action → chocolatey.org |
 
 Local test before the first PR (Homebrew 5+ requires a tap, not a bare `.rb` path):

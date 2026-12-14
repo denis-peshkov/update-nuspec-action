@@ -89,6 +89,8 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
+          # Protect tags: GITHUB_TOKEN cannot create v*; TAGTOKEN (admin) must win over checkout auth.
+          persist-credentials: false
       - id: push
         uses: ./.github/actions/push-tags
         with:
@@ -214,7 +216,7 @@ jobs:
           version: ${{ needs.version.outputs.version }}
           version_commit: ${{ needs.version.outputs.version_commit }}
           tagtoken: ${{ secrets.TAGTOKEN }}
-          homebrew_github_api_key: ${{ secrets.HOMEBREW_GITHUB_API_KEY }}
+          gh_fork_token: ${{ secrets.GH_FORK_TOKEN }}
 
   publish-release:
     name: Publish Release

@@ -1,4 +1,6 @@
-use update_nuspec::{condition_applies_to_target_framework, get_package_references, Dependency};
+use update_nuspec::{
+    condition_applies_to_target_framework, get_package_references, get_target_frameworks, Dependency,
+};
 
 #[test]
 fn condition_applies_to_target_framework_matches_standard_msbuild_condition() {
@@ -116,4 +118,32 @@ fn get_package_references_reads_version_from_child_element() {
 fn get_package_references_returns_error_for_invalid_xml() {
     let error = get_package_references("<Project").expect_err("invalid xml");
     assert!(!error.is_empty());
+}
+
+#[test]
+fn get_target_frameworks_reads_all_from_target_frameworks() {
+    let project = r#"
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFrameworks>net7.0;net8.0;net9.0</TargetFrameworks>
+          </PropertyGroup>
+        </Project>
+    "#;
+
+    let frameworks = get_target_frameworks(project).expect("valid project");
+    assert_eq!(frameworks, vec!["net7.0", "net8.0", "net9.0"]);
+}
+
+#[test]
+fn get_target_frameworks_reads_single_target_framework() {
+    let project = r#"
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net8.0</TargetFramework>
+          </PropertyGroup>
+        </Project>
+    "#;
+
+    let frameworks = get_target_frameworks(project).expect("valid project");
+    assert_eq!(frameworks, vec!["net8.0"]);
 }

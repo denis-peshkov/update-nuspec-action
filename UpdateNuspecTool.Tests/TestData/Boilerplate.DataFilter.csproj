@@ -10,11 +10,6 @@
     <NoWarn>1701;1702;1591</NoWarn>
   </PropertyGroup>
 
-  <Target Name="DeleteBinObjFolders" BeforeTargets="Clean">
-    <RemoveDir Directories=".\bin" />
-    <Delete Files=".\obj\**\*.cs" />
-  </Target>
-
   <ItemGroup>
     <PackageReference Include="Cross.CQRS.EF" Version="7.0.0" />
 	<PackageReference Include="Microsoft.EntityFrameworkCore" Version="6.123.47687" />

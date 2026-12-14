@@ -1,0 +1,64 @@
+name: Feature request
+description: Propose new behavior for update-nuspec CLI, Action, ADO task, or nuspec sync.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feature requests help shape the tool. Nuspec layout (flat vs groups), CLI flags, and Action inputs are **user-facing** — breaking changes need a migration path ([`docs/BREAKING.md`](https://github.com/denis-peshkov/update-nuspec-action/blob/master/docs/BREAKING.md)).
+
+        For small doc fixes or typos, a pull request is often faster than an issue.
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Verification
+      options:
+        - label: I searched [existing issues](https://github.com/denis-peshkov/update-nuspec-action/issues?q=is%3Aissue) and did not find this request already open.
+          required: true
+        - label: I read the [README](https://github.com/denis-peshkov/update-nuspec-action/blob/master/README.md) and this is not already supported.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem does this solve for Action / CLI / ADO consumers?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: New input/flag, sync rule, packaging channel, etc.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds in the host pipeline or different designs.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Would this require a breaking change for existing consumers?
+      options:
+        - "No"
+        - "Maybe — needs discussion"
+        - "Yes — needs release notes / BREAKING.md entry"
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Links, sample nuspec/csproj, related PRs, CI scenarios.
+    validations:
+      required: false

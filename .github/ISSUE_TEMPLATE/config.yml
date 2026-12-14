@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: Documentation
+    url: https://github.com/denis-peshkov/update-nuspec-action#readme
+    about: README, CI/CD, and distribution docs before opening an issue.
+  - name: Releases
+    url: https://github.com/denis-peshkov/update-nuspec-action/releases
+    about: Download CLI binaries, GitHub Action tags, and release notes.
