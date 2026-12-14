@@ -145,6 +145,50 @@ public sealed class EmptyDependenciesCreatesGroupsTests
     }
 
     [Test]
+    public void Process_flat_syncs_when_csproj_has_no_target_framework_metadata()
+    {
+        var workspace = TestWorkspace.CreateEmpty();
+        var nuspecPath = Path.Combine(workspace, "Sample.nuspec");
+        File.WriteAllText(
+            nuspecPath,
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+              <metadata>
+                <id>Sample</id>
+                <version>1.0.0</version>
+                <dependencies>
+                  <dependency id="Sample.Package" version="1.0.0" />
+                </dependencies>
+              </metadata>
+            </package>
+            """);
+        File.WriteAllText(
+            Path.Combine(workspace, "Sample.csproj"),
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <PackageReference Include="Sample.Package" Version="2.0.0" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        using var capture = ConsoleCapture.Attach();
+        NuspecProcessorHelper.Process(nuspecPath, workspace, dryRun: false);
+
+        capture.Output.Should().Contain("Updated references 1:");
+        capture.Output.Should().NotContain("cannot sync dependencies");
+        NuspecAssertionHelper.GetDependencyVersions(nuspecPath, "Sample.Package")
+            .Should()
+            .Equal("2.0.0");
+        XDocument.Load(nuspecPath)
+            .Descendants()
+            .Where(e => e.Name.LocalName == "group")
+            .Should()
+            .BeEmpty();
+    }
+
+    [Test]
     public void Process_flat_dependencies_multi_tfm_rewrites_as_groups()
     {
         var workspace = TestWorkspace.CreateEmpty();

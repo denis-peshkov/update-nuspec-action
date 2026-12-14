@@ -389,6 +389,48 @@ fn process_empty_dependencies_single_tfm_writes_flat() {
 }
 
 #[test]
+fn process_flat_syncs_when_csproj_has_no_target_framework_metadata() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let nuspec_path = temp.path().join("Sample.nuspec");
+    fs::write(
+        &nuspec_path,
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id>Sample</id>
+    <version>1.0.0</version>
+    <dependencies>
+      <dependency id="Sample.Package" version="1.0.0" />
+    </dependencies>
+  </metadata>
+</package>"#,
+    )
+    .expect("write nuspec");
+    fs::write(
+        temp.path().join("Sample.csproj"),
+        r#"<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Sample.Package" Version="2.0.0" />
+  </ItemGroup>
+</Project>"#,
+    )
+    .expect("write csproj");
+
+    let result = process_nuspec(&nuspec_path, temp.path(), false).expect("process");
+    assert_eq!(result.status, ProcessStatus::Completed);
+    assert!(result.group_comparisons.is_empty());
+    let comparison = result.comparison.expect("flat comparison");
+    assert_eq!(
+        comparison.updated_references,
+        vec![Dependency::new("Sample.Package", "2.0.0")]
+    );
+    assert_eq!(
+        support::dependency_versions(&nuspec_path, "Sample.Package"),
+        vec!["2.0.0".to_string()]
+    );
+}
+
+#[test]
 fn process_flat_dependencies_multi_tfm_rewrites_as_groups() {
     let temp = tempfile::tempdir().expect("tempdir");
     let nuspec_path = temp.path().join("Sample.nuspec");

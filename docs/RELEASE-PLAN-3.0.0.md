@@ -57,6 +57,7 @@
 | ✅ #H3 Cargo/Homebrew license Apache-2.0 | `Cargo.toml` + оба Homebrew `.rb`: MIT → `Apache-2.0` |
 | ✅ #L5 get/set-cursor-local.sh +x vs Usage | Dismissed: `./` в Usage при git `100644` — принято для 3.0.0 |
 | ✅ #M5 Flat→groups deleted baseline report | Rust + C#: orphans с flat (напр. Old.Package) в Deleted до per-TFM sync; dry-run + write; тесты |
+| ✅ #M6 Empty TFM → flat fallback | Нет TargetFramework(s): flat sync с empty framework (unconditional PR); Rust + C#; тест |
 
 ---
 

@@ -164,18 +164,13 @@ pub fn process_nuspec(
             dry_run,
             &mut group_comparisons,
         )?;
-    } else if target_frameworks.is_empty() {
-        return Ok(ProcessResult {
-            status: ProcessStatus::TargetFrameworksNotFound,
-            project_id: Some(project_name),
-            comparison: None,
-            group_comparisons: Vec::new(),
-        });
     } else {
-        // Single TFM: flat list only.
+        // Single TFM, or no TFM metadata: flat list.
+        // Empty framework keeps unconditional PackageReferences (2.x fallback).
+        let target_framework = target_frameworks.first().map(String::as_str).unwrap_or("");
         let package_references = get_package_references_for_target_framework(
             &project_xml,
-            &target_frameworks[0],
+            target_framework,
         )
         .map_err(|message| LibError::InvalidXml {
             path: project_path.clone(),

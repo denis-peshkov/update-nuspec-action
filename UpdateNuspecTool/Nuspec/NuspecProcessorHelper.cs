@@ -75,17 +75,11 @@ public static class NuspecProcessorHelper
 
                 SyncDependencyGroups(groupsToSync, projectData, nuspecDocNamespace, dryRun);
             }
-            else if (targetFrameworks.Count == 0)
-            {
-                ConsoleHelper.WriteLine(
-                    "TargetFramework / TargetFrameworks not found in csproj; cannot sync dependencies.",
-                    ConsoleColor.Red);
-            }
             else
             {
-                // Single TFM: flat list only.
-                var packageReferences = CsprojPackageReferenceResolver
-                    .GetPackageReferencesForTargetFramework(projectData, targetFrameworks[0]);
+                // Single TFM, or no TFM metadata: flat list.
+                // Empty framework keeps unconditional PackageReferences (2.x fallback).
+                var packageReferences = CsprojPackageReferenceResolver.GetPackageReferences(projectData);
                 var comparisonResult = CompareDependencies(flatDependencies, packageReferences);
                 ConsoleHelper.ShowResult(comparisonResult);
 
