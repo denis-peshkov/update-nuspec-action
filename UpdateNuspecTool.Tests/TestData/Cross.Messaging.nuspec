@@ -11,7 +11,7 @@
     <description>Helpers and services for sending notifications (email, SMS) and Telegram-related types, with DI-friendly configuration.</description>
     <tags>Email SMS Telegram Messaging SMTP MailKit Configuration DependencyInjection NetCore</tags>
     <readme>README.md</readme>
-    <license type="file">LICENSE</license>
+    <license type="file">LICENSE.md</license>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <releaseNotes><![CDATA[
 - Email: added configurable `BccRecipients` in `MessagingEmail` section (`Name`, `Email`) for send flows.

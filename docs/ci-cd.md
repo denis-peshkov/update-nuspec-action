@@ -123,7 +123,7 @@ publish-homebrew                        if: push + master [needs: publish-releas
 | Job (UI name) | Action | Что делает |
 |---------------|--------|------------|
 | `version` | [`version`](../.github/actions/version/action.yml) | GitVersion |
-| `binary-*` | [`build-release-binary`](../.github/actions/build-release-binary/action.yml) | `cargo build --release` |
+| `binary-*` | [`build-release-binary`](../.github/actions/build-release-binary/action.yml) | Always patch `update-nuspec/Cargo.toml` version from the `version` job, then `cargo build --release`; `release-binary-*` only when `publish_artifacts=true` |
 | `test` | [`test`](../.github/actions/test/action.yml) | Rust + .NET + Sonar |
 | `push-tags` | [`push-tags`](../.github/actions/push-tags/action.yml) | Push git tags `v{version}`, `v{X.Y}`, `v{X}` |
 | `build-github-action` | [`build-github-action`](../.github/actions/build-github-action/action.yml) | Docker build + smoke |
@@ -257,7 +257,7 @@ version → matrix → test
 | `TAGTOKEN` | `push-tags`, `publish-homebrew`, `publish-homebrew-tap` | Git tags; Homebrew core fork push; push branch `homebrew-preview-tap` (`repo` scope) |
 | `AZDO_MARKETPLACE_PAT` | `publish-ado-extension` | ADO Marketplace publish (`master`) |
 | `CHOCOLATEY_API_KEY` | `publish-chocolatey` | Push `.nupkg` → chocolatey.org |
-| `HOMEBREW_GITHUB_API_KEY` | `publish-homebrew` | Classic PAT with **`public_repo`** for `gh pr create`, REST PR API, and `brew bump-formula-pr`; fallback to `TAGTOKEN` on initial PR |
+| `GH_FORK_TOKEN` | `publish-homebrew` | Classic PAT with **`public_repo`** for `gh pr create`, REST PR API, and `brew bump-formula-pr` (required; **no** TAGTOKEN fallback) |
 | `GITHUB_TOKEN` | `publish-github-action` | GHCR login + push |
 
 Все секреты передаются в composite actions через `with:` в workflow (не через `secrets:` на уровне шага composite action).

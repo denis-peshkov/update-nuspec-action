@@ -12,6 +12,13 @@ internal static class TestWorkspace
         return target;
     }
 
+    public static string CreateEmpty()
+    {
+        var target = Path.Combine(Path.GetTempPath(), "UpdateNuspecTool.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(target);
+        return target;
+    }
+
     private static void CopyDirectory(string source, string target)
     {
         Directory.CreateDirectory(target);

@@ -3,7 +3,7 @@ class UpdateNuspec < Formula
   homepage "https://github.com/denis-peshkov/update-nuspec-action"
   url "https://github.com/denis-peshkov/update-nuspec-action/releases/download/v0.0.0/update-nuspec-0.0.0-src.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
-  license "MIT"
+  license "Apache-2.0"
 
   depends_on "rust" => :build
 

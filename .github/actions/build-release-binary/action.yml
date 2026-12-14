@@ -35,10 +35,12 @@ runs:
         sudo apt-get install -y musl-tools
 
     - name: Set Rust crate version
-      if: inputs.publish_artifacts == 'true'
       shell: bash
       run: |
-        perl -pi -e 's/^version = .*/version = "${{ inputs.version }}"/' update-nuspec/Cargo.toml
+        set -euo pipefail
+        VERSION="${{ inputs.version }}"
+        echo "Crate version: ${VERSION}"
+        perl -pi -e "s/^version = .*/version = \"${VERSION}\"/" update-nuspec/Cargo.toml
 
     - name: Build release binary
       shell: bash

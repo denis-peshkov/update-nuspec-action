@@ -12,7 +12,7 @@ mod types;
 pub use error::LibError;
 pub use parser::{
     condition_applies_to_target_framework, get_package_references,
-    get_package_references_for_target_framework,
+    get_package_references_for_target_framework, get_target_frameworks,
 };
 pub use types::{
     Dependency, DependencyComparisonResult, GroupComparisonResult, ProcessResult, ProcessStatus,
@@ -71,7 +71,7 @@ pub fn process_nuspec(
     let mut group_comparisons = Vec::new();
     let mut flat_comparison = None;
 
-    let group_targets: Vec<String> = {
+    let (existing_groups, flat_dependencies) = {
         let metadata = find_child_element(&root, "metadata").expect("metadata");
         let dependencies_element = find_child_element(metadata, "dependencies").ok_or_else(|| {
             LibError::MissingDependencies {
@@ -79,7 +79,7 @@ pub fn process_nuspec(
             }
         })?;
 
-        dependencies_element
+        let groups: Vec<String> = dependencies_element
             .children
             .iter()
             .filter_map(XMLNode::as_element)
@@ -91,82 +91,93 @@ pub fn process_nuspec(
                     .cloned()
                     .unwrap_or_default()
             })
-            .collect()
+            .collect();
+
+        let flat: Vec<Dependency> = dependencies_element
+            .children
+            .iter()
+            .filter_map(XMLNode::as_element)
+            .filter(|element| element.name == "dependency")
+            .filter_map(dependency_from_element)
+            .collect();
+
+        (groups, flat)
     };
 
-    if !group_targets.is_empty() {
-        for target_framework in group_targets {
-            let group_dependencies = {
-                let metadata = find_child_element(&root, "metadata").expect("metadata");
-                let dependencies_element =
-                    find_child_element(metadata, "dependencies").expect("dependencies");
-                let group = dependencies_element
-                    .children
-                    .iter()
-                    .filter_map(XMLNode::as_element)
-                    .find(|element| {
-                        element.name == "group"
-                            && element
-                                .attributes
-                                .get("targetFramework")
-                                .map(String::as_str)
-                                .unwrap_or_default()
-                                == target_framework
-                    })
-                    .expect("group");
-                get_group_dependencies(group)
-            };
-
-            let package_references = get_package_references_for_target_framework(
-                &project_xml,
-                &target_framework,
-            )
-            .map_err(|message| LibError::InvalidXml {
-                path: project_path.clone(),
-                message,
-            })?;
-
-            let comparison = compare_dependencies(&group_dependencies, &package_references);
-            group_comparisons.push(GroupComparisonResult {
-                target_framework: if target_framework.trim().is_empty() {
-                    "(unknown)".to_string()
-                } else {
-                    target_framework.clone()
-                },
-                comparison: comparison.clone(),
-            });
-
-            if !dry_run {
-                let result_list = build_ordered_result_list(&comparison);
-                apply_dependencies_to_single_group(&mut root, &target_framework, &result_list);
-            }
+    let target_frameworks = get_target_frameworks(&project_xml).map_err(|message| {
+        LibError::InvalidXml {
+            path: project_path.clone(),
+            message,
         }
-    } else {
-        let dependencies = {
-            let metadata = find_child_element(&root, "metadata").expect("metadata");
-            let dependencies_element = find_child_element(metadata, "dependencies").ok_or_else(|| {
-                LibError::MissingDependencies {
-                    path: nuspec_path.to_path_buf(),
-                }
-            })?;
+    })?;
+    let is_multi_target = target_frameworks.len() > 1;
 
+    if !existing_groups.is_empty() {
+        sync_dependency_groups(
+            &mut root,
+            &existing_groups,
+            &project_xml,
+            &project_path,
+            dry_run,
+            &mut group_comparisons,
+        )?;
+    } else if is_multi_target {
+        // Multi-TFM: always groups (empty or legacy flat → rewrite as groups).
+        // Report flat orphans before per-group sync so dry-run/write show Deleted.
+        flat_comparison = flat_baseline_deletion_comparison(
+            &flat_dependencies,
+            &project_xml,
+            &project_path,
+            &target_frameworks,
+        )?;
+
+        if !dry_run {
+            replace_dependencies_with_empty_groups(&mut root, &target_frameworks);
+        }
+
+        let groups_to_sync = if dry_run {
+            target_frameworks
+        } else {
+            let metadata = find_child_element(&root, "metadata").expect("metadata");
+            let dependencies_element =
+                find_child_element(metadata, "dependencies").expect("dependencies");
             dependencies_element
                 .children
                 .iter()
                 .filter_map(XMLNode::as_element)
-                .filter(|element| element.name == "dependency")
-                .filter_map(dependency_from_element)
-                .collect::<Vec<_>>()
+                .filter(|element| element.name == "group")
+                .map(|group| {
+                    group
+                        .attributes
+                        .get("targetFramework")
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .collect()
         };
 
-        let package_references = get_package_references(&project_xml).map_err(|message| {
-            LibError::InvalidXml {
-                path: project_path.clone(),
-                message,
-            }
+        sync_dependency_groups(
+            &mut root,
+            &groups_to_sync,
+            &project_xml,
+            &project_path,
+            dry_run,
+            &mut group_comparisons,
+        )?;
+    } else {
+        // Single TFM, or no TFM metadata: flat list.
+        // Empty framework keeps unconditional PackageReferences (2.x fallback).
+        let target_framework = target_frameworks.first().map(String::as_str).unwrap_or("");
+        let package_references = get_package_references_for_target_framework(
+            &project_xml,
+            target_framework,
+        )
+        .map_err(|message| LibError::InvalidXml {
+            path: project_path.clone(),
+            message,
         })?;
 
-        let comparison = compare_dependencies(&dependencies, &package_references);
+        let comparison = compare_dependencies(&flat_dependencies, &package_references);
         flat_comparison = Some(comparison.clone());
 
         if !dry_run {
@@ -339,6 +350,124 @@ fn dependency_from_element(element: &Element) -> Option<Dependency> {
     let id = element.attributes.get("id")?;
     let version = element.attributes.get("version")?;
     Some(Dependency::new(id.clone(), version.clone()))
+}
+
+/// Packages present in a legacy flat list but absent from every TFM's PackageReference.
+fn flat_baseline_deletion_comparison(
+    flat_dependencies: &[Dependency],
+    project_xml: &str,
+    project_path: &Path,
+    target_frameworks: &[String],
+) -> Result<Option<DependencyComparisonResult>, LibError> {
+    if flat_dependencies.is_empty() {
+        return Ok(None);
+    }
+
+    let mut kept_names = HashSet::new();
+    for target_framework in target_frameworks {
+        let package_references =
+            get_package_references_for_target_framework(project_xml, target_framework).map_err(
+                |message| LibError::InvalidXml {
+                    path: project_path.to_path_buf(),
+                    message,
+                },
+            )?;
+        for package_reference in package_references {
+            kept_names.insert(package_reference.name);
+        }
+    }
+
+    let deleted_references: Vec<Dependency> = flat_dependencies
+        .iter()
+        .filter(|dependency| !kept_names.contains(&dependency.name))
+        .cloned()
+        .collect();
+
+    if deleted_references.is_empty() {
+        return Ok(None);
+    }
+
+    Ok(Some(DependencyComparisonResult {
+        deleted_references,
+        ..DependencyComparisonResult::default()
+    }))
+}
+
+fn sync_dependency_groups(
+    root: &mut Element,
+    group_targets: &[String],
+    project_xml: &str,
+    project_path: &Path,
+    dry_run: bool,
+    group_comparisons: &mut Vec<GroupComparisonResult>,
+) -> Result<(), LibError> {
+    for target_framework in group_targets {
+        let group_dependencies = {
+            let metadata = find_child_element(root, "metadata").expect("metadata");
+            let dependencies_element =
+                find_child_element(metadata, "dependencies").expect("dependencies");
+            dependencies_element
+                .children
+                .iter()
+                .filter_map(XMLNode::as_element)
+                .find(|element| {
+                    element.name == "group"
+                        && element
+                            .attributes
+                            .get("targetFramework")
+                            .map(String::as_str)
+                            .unwrap_or_default()
+                            == target_framework
+                })
+                .map(get_group_dependencies)
+                .unwrap_or_default()
+        };
+
+        let package_references =
+            get_package_references_for_target_framework(project_xml, target_framework).map_err(
+                |message| LibError::InvalidXml {
+                    path: project_path.to_path_buf(),
+                    message,
+                },
+            )?;
+
+        let comparison = compare_dependencies(&group_dependencies, &package_references);
+        group_comparisons.push(GroupComparisonResult {
+            target_framework: if target_framework.trim().is_empty() {
+                "(unknown)".to_string()
+            } else {
+                target_framework.clone()
+            },
+            comparison: comparison.clone(),
+        });
+
+        if !dry_run {
+            let result_list = build_ordered_result_list(&comparison);
+            apply_dependencies_to_single_group(root, target_framework, &result_list);
+        }
+    }
+
+    Ok(())
+}
+
+fn replace_dependencies_with_empty_groups(root: &mut Element, target_frameworks: &[String]) {
+    let metadata = find_child_element_mut(root, "metadata").expect("metadata");
+    let dependencies_element = find_child_element_mut(metadata, "dependencies").expect("dependencies");
+    let namespace = dependencies_element.namespace.clone();
+    let prefix = dependencies_element.prefix.clone();
+    let namespaces = dependencies_element.namespaces.clone();
+    dependencies_element.children.clear();
+
+    for tfm in target_frameworks {
+        dependencies_element.children.push(XMLNode::Element(Element {
+            name: "group".to_string(),
+            attributes: HashMap::from([("targetFramework".to_string(), tfm.clone())]),
+            children: Vec::new(),
+            namespace: namespace.clone(),
+            prefix: prefix.clone(),
+            namespaces: namespaces.clone(),
+        }));
+    }
 }
 
 fn get_group_dependencies(group: &Element) -> Vec<Dependency> {

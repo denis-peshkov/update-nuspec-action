@@ -122,7 +122,7 @@ Optionally update package.json version and scoped npm dependencies.
 DESCRIPTION
   Recursively scans a directory for .nuspec files, finds a .csproj with the same name as <id>
   in nuspec metadata in each file's folder, compares package versions, and rewrites the
-  <dependencies> section (flat or per targetFramework group).
+  <dependencies> section: multi-TFM → groups per TFM; single TFM → flat list.
   When --package-version (or PACKAGE_VERSION / GitVersion_SemVer / SemVer env) is set, also updates
   package.json: sets version as x.y.z and aligns dependencies whose names start with the scope prefix
   to ^x.y.z in dependencies, devDependencies, peerDependencies, optionalDependencies when --dependency-scope is set.

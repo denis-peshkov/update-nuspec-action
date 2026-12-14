@@ -4,7 +4,7 @@ class UpdateNuspecPreview < Formula
   version "0.0.0"
   url "https://github.com/denis-peshkov/update-nuspec-action/archive/0000000000000000000000000000000000000000.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
-  license "MIT"
+  license "Apache-2.0"
 
   depends_on "rust" => :build
 

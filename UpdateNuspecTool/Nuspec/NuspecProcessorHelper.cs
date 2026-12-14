@@ -1,4 +1,4 @@
-namespace UpdateNuspecTool.Nuspec;
+﻿namespace UpdateNuspecTool.Nuspec;
 
 public static class NuspecProcessorHelper
 {
@@ -40,39 +40,47 @@ public static class NuspecProcessorHelper
                 .First()!;
 
             var dependencyGroups = dependenciesElement.Elements(nuspecDocNamespace + "group").ToList();
+            var flatDependencies = dependenciesElement.Elements(nuspecDocNamespace + "dependency")
+                .Where(p => p.Attribute("id") != null && p.Attribute("version") != null)
+                .Select(p => new Dependency(
+                    p.Attribute("id")!.Value,
+                    p.Attribute("version")!.Value))
+                .ToList();
+
+            var targetFrameworks = CsprojPackageReferenceResolver.GetTargetFrameworks(projectData);
+            var isMultiTarget = targetFrameworks.Count > 1;
 
             if (dependencyGroups.Any())
             {
-                foreach (var group in dependencyGroups)
+                SyncDependencyGroups(dependencyGroups, projectData, nuspecDocNamespace, dryRun);
+            }
+            else if (isMultiTarget)
+            {
+                // Multi-TFM: always groups (empty or legacy flat → rewrite as groups).
+                // Report flat orphans before per-group sync so dry-run/write show Deleted.
+                ReportFlatBaselineRemovals(flatDependencies, projectData, targetFrameworks);
+
+                if (!dryRun)
                 {
-                    var targetFramework = group.Attribute("targetFramework")?.Value ?? string.Empty;
-                    var groupDependencies = GetGroupDependencies(group, nuspecDocNamespace);
-                    var packageReferences = CsprojPackageReferenceResolver
-                        .GetPackageReferencesForTargetFramework(projectData, targetFramework);
-
-                    var groupResult = CompareDependencies(groupDependencies, packageReferences);
-                    ConsoleHelper.ShowGroupResult(
-                        string.IsNullOrWhiteSpace(targetFramework) ? "(unknown)" : targetFramework,
-                        groupResult);
-
-                    if (!dryRun)
-                    {
-                        var resultList = BuildOrderedResultList(groupResult);
-                        ApplyDependenciesToSingleGroup(group, resultList, nuspecDocNamespace);
-                    }
+                    EnsureEmptyGroups(dependenciesElement, nuspecDocNamespace, targetFrameworks);
                 }
+
+                var groupsToSync = dryRun
+                    ? targetFrameworks
+                        .Select(tfm => new XElement(
+                            nuspecDocNamespace + "group",
+                            new XAttribute("targetFramework", tfm)))
+                        .ToList()
+                    : dependenciesElement.Elements(nuspecDocNamespace + "group").ToList();
+
+                SyncDependencyGroups(groupsToSync, projectData, nuspecDocNamespace, dryRun);
             }
             else
             {
-                var dependencies = dependenciesElement.Elements(nuspecDocNamespace + "dependency")
-                    .Where(p => p.Attribute("id") != null && p.Attribute("version") != null)
-                    .Select(p => new Dependency(
-                        p.Attribute("id")!.Value,
-                        p.Attribute("version")!.Value))
-                    .ToList();
-
+                // Single TFM, or no TFM metadata: flat list.
+                // Empty framework keeps unconditional PackageReferences (2.x fallback).
                 var packageReferences = CsprojPackageReferenceResolver.GetPackageReferences(projectData);
-                var comparisonResult = CompareDependencies(dependencies, packageReferences);
+                var comparisonResult = CompareDependencies(flatDependencies, packageReferences);
                 ConsoleHelper.ShowResult(comparisonResult);
 
                 if (!dryRun)
@@ -113,6 +121,79 @@ public static class NuspecProcessorHelper
         catch (Exception)
         {
             throw;
+        }
+    }
+
+    private static void ReportFlatBaselineRemovals(
+        IReadOnlyList<Dependency> flatDependencies,
+        XDocument projectData,
+        IReadOnlyList<string> targetFrameworks)
+    {
+        if (flatDependencies.Count == 0)
+        {
+            return;
+        }
+
+        var keptNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var targetFramework in targetFrameworks)
+        {
+            foreach (var packageReference in CsprojPackageReferenceResolver
+                         .GetPackageReferencesForTargetFramework(projectData, targetFramework))
+            {
+                keptNames.Add(packageReference.Name);
+            }
+        }
+
+        var deletedFromFlat = flatDependencies
+            .Where(dependency => !keptNames.Contains(dependency.Name))
+            .ToList();
+        if (deletedFromFlat.Count == 0)
+        {
+            return;
+        }
+
+        var flatBaseline = new DependencyComparisonResult();
+        flatBaseline.DeletedReferences.AddRange(deletedFromFlat);
+        ConsoleHelper.ShowResult(flatBaseline);
+    }
+
+    private static void EnsureEmptyGroups(
+        XElement dependenciesElement,
+        XNamespace nuspecDocNamespace,
+        IReadOnlyList<string> targetFrameworks)
+    {
+        dependenciesElement.RemoveAll();
+        foreach (var tfm in targetFrameworks)
+        {
+            dependenciesElement.Add(new XElement(
+                nuspecDocNamespace + "group",
+                new XAttribute("targetFramework", tfm)));
+        }
+    }
+
+    private static void SyncDependencyGroups(
+        IReadOnlyList<XElement> dependencyGroups,
+        XDocument projectData,
+        XNamespace nuspecDocNamespace,
+        bool dryRun)
+    {
+        foreach (var group in dependencyGroups)
+        {
+            var targetFramework = group.Attribute("targetFramework")?.Value ?? string.Empty;
+            var groupDependencies = GetGroupDependencies(group, nuspecDocNamespace);
+            var packageReferences = CsprojPackageReferenceResolver
+                .GetPackageReferencesForTargetFramework(projectData, targetFramework);
+
+            var groupResult = CompareDependencies(groupDependencies, packageReferences);
+            ConsoleHelper.ShowGroupResult(
+                string.IsNullOrWhiteSpace(targetFramework) ? "(unknown)" : targetFramework,
+                groupResult);
+
+            if (!dryRun)
+            {
+                var resultList = BuildOrderedResultList(groupResult);
+                ApplyDependenciesToSingleGroup(group, resultList, nuspecDocNamespace);
+            }
         }
     }
 

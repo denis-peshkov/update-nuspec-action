@@ -33,30 +33,34 @@ internal static partial class CsprojPackageReferenceResolver
 
     public static List<Dependency> GetPackageReferences(XDocument project)
     {
-        var targetFramework = GetPrimaryTargetFramework(project);
+        var frameworks = GetTargetFrameworks(project);
+        var targetFramework = frameworks.Count > 0 ? frameworks[0] : string.Empty;
         return GetPackageReferencesForTargetFramework(project, targetFramework);
     }
 
-    private static string GetPrimaryTargetFramework(XDocument project)
+    public static IReadOnlyList<string> GetTargetFrameworks(XDocument project)
     {
         var unconditional = project.Descendants("PropertyGroup")
             .Where(pg => pg.Attribute("Condition") == null)
             .SelectMany(pg => pg.Elements())
             .ToList();
 
-        var single = unconditional.FirstOrDefault(e => e.Name.LocalName == "TargetFramework")?.Value;
-        if (!string.IsNullOrWhiteSpace(single))
-        {
-            return single.Trim();
-        }
-
         var plural = unconditional.FirstOrDefault(e => e.Name.LocalName == "TargetFrameworks")?.Value;
         if (!string.IsNullOrWhiteSpace(plural))
         {
-            return plural.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
+            return plural
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(tfm => tfm.Length > 0)
+                .ToList();
         }
 
-        return string.Empty;
+        var single = unconditional.FirstOrDefault(e => e.Name.LocalName == "TargetFramework")?.Value;
+        if (!string.IsNullOrWhiteSpace(single))
+        {
+            return new[] { single.Trim() };
+        }
+
+        return Array.Empty<string>();
     }
 
     private static Dictionary<string, string> BuildPropertiesForTargetFramework(

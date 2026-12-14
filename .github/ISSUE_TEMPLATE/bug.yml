@@ -1,0 +1,128 @@
+name: Bug report
+description: Reproducible defect in update-nuspec (CLI, GitHub Action, ADO task, nuspec sync).
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We may close this issue without comment if required fields are empty or verification boxes are not checked honestly.
+
+        **Never paste** live access tokens, passwords, or production secrets. Redact or use placeholders.
+
+  - type: input
+    id: package-version
+    attributes:
+      label: update-nuspec version
+      description: From `update-nuspec --version`, GitHub Action tag (`@vX.Y.Z`), Chocolatey/Homebrew package, or ADO Marketplace extension version.
+      placeholder: "x.y.z"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: channel
+    attributes:
+      label: How do you run it?
+      options:
+        - GitHub Action (Docker)
+        - CLI (Rust binary)
+        - Azure DevOps task (UpdateNuspec)
+        - .NET tool / `dotnet run` (dev)
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS / runner
+      options:
+        - ubuntu-latest / Linux x64
+        - windows-latest / Windows x64
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Self-hosted (describe below)
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: input
+    id: tfm
+    attributes:
+      label: Project TargetFramework(s)
+      description: From the csproj next to the nuspec (e.g. `net8.0` or `net7.0;net8.0;net9.0`).
+      placeholder: "net8.0;net9.0"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Verification
+      description: Please verify before submitting. If you cannot check these honestly, use the **Question** template instead.
+      options:
+        - label: I searched [open and closed issues](https://github.com/denis-peshkov/update-nuspec-action/issues?q=is%3Aissue) and did not find a duplicate.
+          required: true
+        - label: I am on the latest **update-nuspec** release (or the issue also reproduces on the latest).
+          required: true
+        - label: I can reproduce this with a **minimal** `.csproj` + `.nuspec` pair (not only in a large private solution), or I attached the smallest repro I can share.
+          required: true
+        - label: I removed secrets from logs, workflow YAML, and stack traces in this report.
+          required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: What were you trying to do (and why)?
+      description: Sync flat vs grouped dependencies, package.json version, dry-run, CI step, etc.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Actual behavior, exit code, console output, NU1605 / wrong versions (redacted).
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Step-by-step reproduction
+      description: |
+        Include minimal `.csproj` / `.nuspec` snippets, CLI args or Action `with:` inputs, and commands.
+      render: shell
+      placeholder: |
+        update-nuspec ./src/MyPackage --dry-run
+        # or
+        - uses: denis-peshkov/update-nuspec-action@v3
+          with:
+            dir: src/MyPackage
+            dryRun: true
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area (if known)
+      options:
+        - Unknown
+        - Nuspec sync (flat / groups / multi-TFM)
+        - PackageReference / conditions / property versions
+        - package.json version / dependencyScope
+        - GitHub Action / Docker entrypoint
+        - Azure DevOps extension task
+        - CLI args / dry-run / exit codes
+        - Packaging (Chocolatey / Homebrew / Release binary)
+        - Documentation
+    validations:
+      required: true

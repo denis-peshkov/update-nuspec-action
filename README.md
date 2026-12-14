@@ -1,5 +1,7 @@
-[![License](https://img.shields.io/github/license/denis-peshkov/update-nuspec-action)](LICENSE)
+[![License](https://img.shields.io/github/license/denis-peshkov/update-nuspec-action)](LICENSE.md)
 [![GitHub Release Date](https://img.shields.io/github/release-date/denis-peshkov/update-nuspec-action?label=released)](https://github.com/denis-peshkov/update-nuspec-action/releases)
+[![Chocolatey](https://img.shields.io/chocolatey/v/update-nuspec)](https://community.chocolatey.org/packages/update-nuspec)
+[![Chocolatey](https://img.shields.io/chocolatey/dt/update-nuspec)](https://community.chocolatey.org/packages/update-nuspec)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=UpdateNuspecTool&metric=coverage&token=d27f4b934fc0d17a1f51c728c21e8957987afd94)](https://sonarcloud.io/summary/new_code?id=UpdateNuspecTool)
 [![issues](https://img.shields.io/github/issues/denis-peshkov/update-nuspec-action)](https://github.com/denis-peshkov/update-nuspec-action/issues)
 [![CI](https://github.com/denis-peshkov/update-nuspec-action/actions/workflows/ci.yml/badge.svg)](https://github.com/denis-peshkov/update-nuspec-action/actions/workflows/ci.yml)
@@ -10,6 +12,8 @@
 ![Activity](https://img.shields.io/github/commit-activity/w/denis-peshkov/update-nuspec-action)
 ![Activity](https://img.shields.io/github/commit-activity/m/denis-peshkov/update-nuspec-action)
 ![Activity](https://img.shields.io/github/commit-activity/y/denis-peshkov/update-nuspec-action)
+
+![TFM](https://img.shields.io/badge/TFM-netstandard2.1%20%7C%20net6.0%20%7C%20net7.0%20%7C%20net8.0%20%7C%20net9.0%20%7C%20net10.0-512BD4)
 
 Homebrew will only accept this project into [homebrew-core](https://github.com/Homebrew/homebrew-core) once the GitHub repo is “notable” enough: roughly **≥225** ![Star](docs/readme-icons/star-light.svg#gh-light-mode-only)![Star](docs/readme-icons/star-dark.svg#gh-dark-mode-only) **Star**, **≥90** ![Fork](docs/readme-icons/fork-light.svg#gh-light-mode-only)![Fork](docs/readme-icons/fork-dark.svg#gh-dark-mode-only) **Fork**, and **≥90** ![Watch](docs/readme-icons/watch-light.svg#gh-light-mode-only)![Watch](docs/readme-icons/watch-dark.svg#gh-dark-mode-only) **Watch**. If you find Duplicate Finder useful, use the buttons at the top of this page — thank you.
 
@@ -79,8 +83,9 @@ jobs:
 
 - Recursively looks for `*.nuspec` under `dir` (all subfolders).
 - Loads `{id}.csproj` from the **same folder as each** `.nuspec`, where `{id}` is `<metadata><id>`.
-- **Flat** nuspec — top-level `<dependency id="..." version="..." />` under `<dependencies>`. Package list is taken for `TargetFramework`, or the first TFM from `TargetFrameworks`.
-- **Grouped** nuspec — `<group targetFramework="net8.0">` (and other TFMs). Each group is synced only with packages that apply to that TFM in the csproj:
+- **Multi-TFM** (`TargetFrameworks` with 2+ values) — always `<group targetFramework="…">` per TFM. Empty or legacy flat `<dependencies>` are rewritten as groups and filled from the csproj.
+- **Single TFM** (`TargetFramework` or one value in `TargetFrameworks`) — **flat** list: top-level `<dependency id="..." version="..." />` under `<dependencies>`.
+- **Grouped** nuspec — existing `<group targetFramework="net8.0">` (and other TFMs) are synced as-is. Each group uses packages that apply to that TFM in the csproj:
   - `PropertyGroup Condition="'$(TargetFramework)' == 'net6.0'"` (and similar) for version properties;
   - `PackageReference` with `Version="$(PropertyName)"` resolved per TFM;
   - `Condition` on `PackageReference` / `ItemGroup`, including `or` (for example `'$(TargetFramework)' == 'net6.0' or '$(TargetFramework)' == 'net7.0' or '$(TargetFramework)' == 'net8.0'`).
@@ -213,7 +218,7 @@ The same tool is available as pipeline task **`UpdateNuspec@1`** on [Visual Stud
 | `distribution/azure-devops-extension/task/` | Pipeline task `UpdateNuspec@1` (TypeScript + bundled binaries) |
 | `.github/workflows/ci.yml` | CI orchestrator — [docs/ci-cd.md](docs/ci-cd.md) |
 | `.github/actions/version/` | GitVersion → `version`, `major`, `minor`, `prerelease` |
-| `.github/actions/build-release-binary/` | Matrix `cargo build --release`; `ado-binary-*` / `release-binary-*` artifacts |
+| `.github/actions/build-release-binary/` | Always set crate version, then matrix `cargo build --release`; `ado-binary-*` / `release-binary-*` artifacts |
 | `.github/actions/test/` | Rust + .NET tests, SonarCloud |
 | `.github/actions/push-tags/` | Push git tags `v{version}`, `v{X.Y}`, `v{X}` (`master` only) |
 | `.github/actions/build-github-action/` | Docker image build + smoke tests |
@@ -226,7 +231,7 @@ The same tool is available as pipeline task **`UpdateNuspec@1`** on [Visual Stud
 | `.github/scripts/` | CI shell scripts — [Scripts](#scripts) below |
 | `docs/` | [ci-cd.md](docs/ci-cd.md) (pipeline), [distribution.md](docs/distribution.md) (registries + ADO), `examples/` |
 | `update-nuspec-icon.png` | Project / marketplace icon |
-| `LICENSE` | MIT |
+| `LICENSE.md` | Apache-2.0 |
 
 ### Tests
 
@@ -332,4 +337,8 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE.md](LICENSE.md).
+
+## Release notes
+
+See [docs/CHANGELOG.md](docs/CHANGELOG.md). Breaking changes: [docs/BREAKING.md](docs/BREAKING.md).
