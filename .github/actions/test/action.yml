@@ -62,6 +62,13 @@ runs:
         --
         DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
 
+    # SonarQube Cloud requires Java 21+ (scanner CLI still ships a Java 17 JRE).
+    - name: Setup Java 21 (Sonar)
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "21"
+
     - name: SonarQube Scan
       uses: sonarsource/sonarcloud-github-action@v5
       with:
@@ -75,7 +82,7 @@ runs:
           -Dsonar.sources=UpdateNuspecTool/,update-nuspec/src/
           -Dsonar.tests=UpdateNuspecTool.Tests/,update-nuspec/tests/
           -Dsonar.exclusions=UpdateNuspecTool.Tests/TestData/**
-          -Dsonar.scanner.skipJreProvisioning=true
+          -Dsonar.scanner.javaExePath=${{ env.JAVA_HOME }}/bin/java
           -Dsonar.verbose=true
       env:
         GITHUB_TOKEN: ${{ github.token }}
