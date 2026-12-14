@@ -1,4 +1,4 @@
-namespace UpdateNuspecTool.Nuspec;
+﻿namespace UpdateNuspecTool.Nuspec;
 
 public static class NuspecProcessorHelper
 {
@@ -57,6 +57,9 @@ public static class NuspecProcessorHelper
             else if (isMultiTarget)
             {
                 // Multi-TFM: always groups (empty or legacy flat → rewrite as groups).
+                // Report flat orphans before per-group sync so dry-run/write show Deleted.
+                ReportFlatBaselineRemovals(flatDependencies, projectData, targetFrameworks);
+
                 if (!dryRun)
                 {
                     EnsureEmptyGroups(dependenciesElement, nuspecDocNamespace, targetFrameworks);
@@ -125,6 +128,39 @@ public static class NuspecProcessorHelper
         {
             throw;
         }
+    }
+
+    private static void ReportFlatBaselineRemovals(
+        IReadOnlyList<Dependency> flatDependencies,
+        XDocument projectData,
+        IReadOnlyList<string> targetFrameworks)
+    {
+        if (flatDependencies.Count == 0)
+        {
+            return;
+        }
+
+        var keptNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var targetFramework in targetFrameworks)
+        {
+            foreach (var packageReference in CsprojPackageReferenceResolver
+                         .GetPackageReferencesForTargetFramework(projectData, targetFramework))
+            {
+                keptNames.Add(packageReference.Name);
+            }
+        }
+
+        var deletedFromFlat = flatDependencies
+            .Where(dependency => !keptNames.Contains(dependency.Name))
+            .ToList();
+        if (deletedFromFlat.Count == 0)
+        {
+            return;
+        }
+
+        var flatBaseline = new DependencyComparisonResult();
+        flatBaseline.DeletedReferences.AddRange(deletedFromFlat);
+        ConsoleHelper.ShowResult(flatBaseline);
     }
 
     private static void EnsureEmptyGroups(

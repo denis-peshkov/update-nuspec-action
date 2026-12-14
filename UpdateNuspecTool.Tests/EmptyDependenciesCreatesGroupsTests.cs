@@ -1,4 +1,4 @@
-namespace UpdateNuspecTool.Tests;
+﻿namespace UpdateNuspecTool.Tests;
 
 [TestFixture]
 public sealed class EmptyDependenciesCreatesGroupsTests
@@ -196,6 +196,73 @@ public sealed class EmptyDependenciesCreatesGroupsTests
         NuspecAssertionHelper.GetDependencyVersionInGroup(nuspecPath, "net9.0", "Sample.Package")
             .Should()
             .Be("9.0.0");
+    }
+
+    [Test]
+    public void Process_flat_multi_tfm_reports_deleted_orphan_from_flat_baseline()
+    {
+        var workspace = TestWorkspace.CreateEmpty();
+        var nuspecPath = Path.Combine(workspace, "Sample.nuspec");
+        File.WriteAllText(
+            nuspecPath,
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+              <metadata>
+                <id>Sample</id>
+                <version>1.0.0</version>
+                <dependencies>
+                  <dependency id="Sample.Package" version="1.0.0" />
+                  <dependency id="Old.Package" version="0.9.0" />
+                </dependencies>
+              </metadata>
+            </package>
+            """);
+        File.WriteAllText(
+            Path.Combine(workspace, "Sample.csproj"),
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Sample.Package" Version="2.0.0" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        using (var dryCapture = ConsoleCapture.Attach())
+        {
+            NuspecProcessorHelper.Process(nuspecPath, workspace, dryRun: true);
+            dryCapture.Output.Should().Contain("Deleted references 1:");
+            dryCapture.Output.Should().Contain("Old.Package");
+            dryCapture.Output.Should().Contain("<group targetFramework=\"net8.0\">");
+        }
+
+        XDocument.Load(nuspecPath)
+            .Descendants()
+            .Any(e => e.Name.LocalName == "dependency"
+                      && e.Attribute("id")?.Value == "Old.Package")
+            .Should()
+            .BeTrue("dry-run must not rewrite nuspec");
+
+        using (var writeCapture = ConsoleCapture.Attach())
+        {
+            NuspecProcessorHelper.Process(nuspecPath, workspace, dryRun: false);
+            writeCapture.Output.Should().Contain("Deleted references 1:");
+            writeCapture.Output.Should().Contain("Old.Package");
+            writeCapture.Output.Should().Contain("<group targetFramework=\"net8.0\">");
+        }
+
+        XDocument.Load(nuspecPath)
+            .Descendants()
+            .Any(e => e.Name.LocalName == "dependency"
+                      && e.Attribute("id")?.Value == "Old.Package")
+            .Should()
+            .BeFalse();
+        NuspecAssertionHelper.GetDependencyVersionInGroup(nuspecPath, "net8.0", "Sample.Package")
+            .Should()
+            .Be("2.0.0");
     }
 
     [Test]

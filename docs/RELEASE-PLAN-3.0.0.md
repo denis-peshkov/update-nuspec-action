@@ -8,10 +8,10 @@
 >
 > **Предыдущий план:** —
 >
-> Дельта: `origin/master...HEAD` — **3** коммита · **42** файлов · **+1539 / −351**. Open C/H/M/L: M1 (#M5).
+> Дельта: `origin/master...HEAD` — **3** коммита · **42** файлов · **+1539 / −351**. Open C/H/M/L пустые.
 
 **CodeRabbit:**
-- не запускался. → Open: M1 (#M5)
+- не запускался. → все закрыты в этом плане.
 
 **PR:** [#5](https://github.com/denis-peshkov/update-nuspec-action/pull/5) (`BREAKING:` multi-TFM nuspec groups; GitHub templates for this repo (3.0.0)).
 
@@ -26,9 +26,6 @@
 ---
 
 ## Средний (противоречия / баги контрактов)
-
-### M5. Flat→groups: deleted из flat baseline не в отчёте
-⬜ Ветка multi-TFM (legacy flat) зовёт `sync_dependency_groups` от **пустых** groups → в отчёте только Added per TFM; `flat_comparison` остаётся `None`. Пакеты из flat, которых нет в PackageReference (напр. `Old.Package`), в dry-run/write **не** попадают в Deleted, хотя из nuspec уходят. Нужно учесть removals с flat baseline; per-TFM compare groups сохранить. Тот же gap в C# `NuspecProcessorHelper`.
 
 ---
 
@@ -59,6 +56,7 @@
 | ✅ #L4 PR template relative links | Dismissed: `../` в checklist/license — битые в теле PR; не чиним в 3.0.0 |
 | ✅ #H3 Cargo/Homebrew license Apache-2.0 | `Cargo.toml` + оба Homebrew `.rb`: MIT → `Apache-2.0` |
 | ✅ #L5 get/set-cursor-local.sh +x vs Usage | Dismissed: `./` в Usage при git `100644` — принято для 3.0.0 |
+| ✅ #M5 Flat→groups deleted baseline report | Rust + C#: orphans с flat (напр. Old.Package) в Deleted до per-TFM sync; dry-run + write; тесты |
 
 ---
 
@@ -73,6 +71,4 @@
 
 ## Приоритет фиксов
 
-1. **M5** — flat→groups: репортить Deleted с flat baseline (Rust + C#, dry-run и write).
-
-Кросс-релизная очередь: [`TO-DO.md`](TO-DO.md).
+Open C/H/M/L этой дельты пустые. Кросс-релизная очередь: [`TO-DO.md`](TO-DO.md).

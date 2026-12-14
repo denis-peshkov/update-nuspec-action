@@ -123,6 +123,14 @@ pub fn process_nuspec(
         )?;
     } else if is_multi_target {
         // Multi-TFM: always groups (empty or legacy flat → rewrite as groups).
+        // Report flat orphans before per-group sync so dry-run/write show Deleted.
+        flat_comparison = flat_baseline_deletion_comparison(
+            &flat_dependencies,
+            &project_xml,
+            &project_path,
+            &target_frameworks,
+        )?;
+
         if !dry_run {
             replace_dependencies_with_empty_groups(&mut root, &target_frameworks);
         }
@@ -347,6 +355,47 @@ fn dependency_from_element(element: &Element) -> Option<Dependency> {
     let id = element.attributes.get("id")?;
     let version = element.attributes.get("version")?;
     Some(Dependency::new(id.clone(), version.clone()))
+}
+
+/// Packages present in a legacy flat list but absent from every TFM's PackageReference.
+fn flat_baseline_deletion_comparison(
+    flat_dependencies: &[Dependency],
+    project_xml: &str,
+    project_path: &Path,
+    target_frameworks: &[String],
+) -> Result<Option<DependencyComparisonResult>, LibError> {
+    if flat_dependencies.is_empty() {
+        return Ok(None);
+    }
+
+    let mut kept_names = HashSet::new();
+    for target_framework in target_frameworks {
+        let package_references =
+            get_package_references_for_target_framework(project_xml, target_framework).map_err(
+                |message| LibError::InvalidXml {
+                    path: project_path.to_path_buf(),
+                    message,
+                },
+            )?;
+        for package_reference in package_references {
+            kept_names.insert(package_reference.name);
+        }
+    }
+
+    let deleted_references: Vec<Dependency> = flat_dependencies
+        .iter()
+        .filter(|dependency| !kept_names.contains(&dependency.name))
+        .cloned()
+        .collect();
+
+    if deleted_references.is_empty() {
+        return Ok(None);
+    }
+
+    Ok(Some(DependencyComparisonResult {
+        deleted_references,
+        ..DependencyComparisonResult::default()
+    }))
 }
 
 fn sync_dependency_groups(

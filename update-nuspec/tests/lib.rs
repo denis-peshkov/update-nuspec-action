@@ -435,6 +435,61 @@ fn process_flat_dependencies_multi_tfm_rewrites_as_groups() {
 }
 
 #[test]
+fn process_flat_multi_tfm_reports_deleted_orphan_from_flat_baseline() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let nuspec_path = temp.path().join("Sample.nuspec");
+    fs::write(
+        &nuspec_path,
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id>Sample</id>
+    <version>1.0.0</version>
+    <dependencies>
+      <dependency id="Sample.Package" version="1.0.0" />
+      <dependency id="Old.Package" version="0.9.0" />
+    </dependencies>
+  </metadata>
+</package>"#,
+    )
+    .expect("write nuspec");
+    fs::write(
+        temp.path().join("Sample.csproj"),
+        r#"<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>net8.0;net9.0</TargetFrameworks></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Sample.Package" Version="2.0.0" />
+  </ItemGroup>
+</Project>"#,
+    )
+    .expect("write csproj");
+
+    let dry_run = process_nuspec(&nuspec_path, temp.path(), true).expect("dry-run");
+    assert_eq!(dry_run.status, ProcessStatus::Completed);
+    let dry_comparison = dry_run.comparison.expect("flat baseline comparison");
+    assert_eq!(
+        dry_comparison.deleted_references,
+        vec![Dependency::new("Old.Package", "0.9.0")]
+    );
+    assert_eq!(dry_run.group_comparisons.len(), 2);
+    assert!(support::contains_dependency(&nuspec_path, "Old.Package"));
+
+    let result = process_nuspec(&nuspec_path, temp.path(), false).expect("process");
+    assert_eq!(result.status, ProcessStatus::Completed);
+    let comparison = result.comparison.expect("flat baseline comparison");
+    assert_eq!(
+        comparison.deleted_references,
+        vec![Dependency::new("Old.Package", "0.9.0")]
+    );
+    assert_eq!(result.group_comparisons.len(), 2);
+    assert!(!support::contains_dependency(&nuspec_path, "Old.Package"));
+    assert_eq!(
+        support::dependency_version_in_group(&nuspec_path, "net8.0", "Sample.Package"),
+        Some("2.0.0".to_string())
+    );
+}
+
+#[test]
 fn process_empty_dependencies_creates_groups_for_all_target_frameworks() {
     let temp = tempfile::tempdir().expect("tempdir");
     let nuspec_path = temp.path().join("Cross.Messaging.nuspec");
