@@ -63,6 +63,53 @@ cp "${NUSPEC_TEMPLATE}" "${STAGING}/update-nuspec.nuspec"
 cp "${TEMPLATE_DIR}/tools/"*.ps1 "${STAGING}/tools/"
 cp "${LICENSE_TXT}" "${STAGING}/tools/LICENSE.txt"
 
+# Compare extracted bytes to the ZIP entry CRC32. Existence alone is not integrity.
+# Fail if python3 is missing or CRC cannot be read / does not match.
+verify_update_nuspec_exe_crc() {
+  local zip_path="$1"
+  local exe_path="$2"
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "python3 is required to verify update-nuspec.exe CRC against ${zip_path}" >&2
+    exit 1
+  fi
+
+  python3 - "${zip_path}" "${exe_path}" <<'PY'
+import sys
+import zipfile
+import zlib
+from pathlib import Path
+
+zip_path, exe_path = sys.argv[1], sys.argv[2]
+exe = Path(exe_path)
+if not exe.is_file():
+    print(f"missing extracted file: {exe_path}", file=sys.stderr)
+    sys.exit(1)
+
+file_crc = zlib.crc32(exe.read_bytes()) & 0xFFFFFFFF
+with zipfile.ZipFile(zip_path) as archive:
+    matches = [
+        info
+        for info in archive.infolist()
+        if not info.is_dir()
+        and info.filename.replace("\\", "/").rsplit("/", 1)[-1] == "update-nuspec.exe"
+    ]
+    if not matches:
+        print(f"update-nuspec.exe not found in archive: {zip_path}", file=sys.stderr)
+        sys.exit(1)
+    expected = matches[0].CRC & 0xFFFFFFFF
+
+if file_crc != expected:
+    print(
+        f"CRC mismatch for update-nuspec.exe: file={file_crc:08x} zip={expected:08x}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+print(f"CRC OK for update-nuspec.exe ({expected:08x})")
+PY
+}
+
 # windows-latest Git Bash has no unzip; prefer unzip on Linux, else tar/PowerShell.
 if command -v unzip >/dev/null 2>&1; then
   unzip -j -o "${WINDOWS_ZIP}" "update-nuspec.exe" -d "${STAGING}/tools/"
@@ -94,6 +141,8 @@ if [[ ! -f "${STAGING}/tools/update-nuspec.exe" ]]; then
   echo "update-nuspec.exe not found in ${WINDOWS_ZIP}" >&2
   exit 1
 fi
+
+verify_update_nuspec_exe_crc "${WINDOWS_ZIP}" "${STAGING}/tools/update-nuspec.exe"
 
 if command -v sha256sum >/dev/null 2>&1; then
   EXE_SHA256="$(sha256sum "${STAGING}/tools/update-nuspec.exe" | awk '{print toupper($1)}')"
