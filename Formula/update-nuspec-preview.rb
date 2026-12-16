@@ -1,9 +1,9 @@
 class UpdateNuspecPreview < Formula
   desc "Preview build: sync NuGet dependencies in nuspec files from csproj PackageReference versions"
   homepage "https://github.com/denis-peshkov/update-nuspec-action"
-  version "3.1.181-preview"
-  url "https://github.com/denis-peshkov/update-nuspec-action/archive/e86a9c1d62ba9a3e483b65c97995328f951dab0b.tar.gz"
-  sha256 "49e38dc6f8bd8de5ff5c0b50576357883dbc73b6ed20160b6328f71fab5ef97e"
+  version "3.1.182-preview"
+  url "https://github.com/denis-peshkov/update-nuspec-action/archive/e6182b038fc7329de778cf369094a3d0bace6754.tar.gz"
+  sha256 "c3cfccbc6e5dd0159a8d405ae82d58ee886f15cb5ff5d8698da667c927cb50fe"
   license "Apache-2.0"
 
   depends_on "rust" => :build
