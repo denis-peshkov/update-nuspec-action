@@ -63,7 +63,32 @@ cp "${NUSPEC_TEMPLATE}" "${STAGING}/update-nuspec.nuspec"
 cp "${TEMPLATE_DIR}/tools/"*.ps1 "${STAGING}/tools/"
 cp "${LICENSE_TXT}" "${STAGING}/tools/LICENSE.txt"
 
-unzip -j -o "${WINDOWS_ZIP}" "update-nuspec.exe" -d "${STAGING}/tools/"
+# windows-latest Git Bash has no unzip; prefer unzip on Linux, else tar/PowerShell.
+if command -v unzip >/dev/null 2>&1; then
+  unzip -j -o "${WINDOWS_ZIP}" "update-nuspec.exe" -d "${STAGING}/tools/"
+elif tar -xf "${WINDOWS_ZIP}" -C "${STAGING}/tools/" "update-nuspec.exe" 2>/dev/null; then
+  :
+else
+  extract_dir="${STAGING}/tools/_zip"
+  mkdir -p "${extract_dir}"
+  zip_path="${WINDOWS_ZIP}"
+  dest_path="${extract_dir}"
+  if command -v cygpath >/dev/null 2>&1; then
+    zip_path="$(cygpath -w "${WINDOWS_ZIP}")"
+    dest_path="$(cygpath -w "${extract_dir}")"
+  fi
+  powershell -NoProfile -Command \
+    "Expand-Archive -LiteralPath '${zip_path}' -DestinationPath '${dest_path}' -Force"
+  if [[ -f "${extract_dir}/update-nuspec.exe" ]]; then
+    mv -f "${extract_dir}/update-nuspec.exe" "${STAGING}/tools/"
+  else
+    found="$(find "${extract_dir}" -type f -name 'update-nuspec.exe' | head -n 1 || true)"
+    if [[ -n "${found}" ]]; then
+      mv -f "${found}" "${STAGING}/tools/"
+    fi
+  fi
+  rm -rf "${extract_dir}"
+fi
 
 if [[ ! -f "${STAGING}/tools/update-nuspec.exe" ]]; then
   echo "update-nuspec.exe not found in ${WINDOWS_ZIP}" >&2
