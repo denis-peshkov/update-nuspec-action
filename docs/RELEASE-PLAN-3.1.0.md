@@ -8,10 +8,10 @@
 >
 > **Предыдущий план:** [`RELEASE-PLAN-3.0.0.md`](RELEASE-PLAN-3.0.0.md)
 >
-> Дельта: `origin/master...HEAD` — **3** коммита · **4** файла · **+106 / −2**. Open: C0 H0 M1 L0.
+> Дельта: `origin/master...HEAD` — **3** коммита · **4** файла · **+106 / −2**. Open C/H/M/L пустые.
 
 **CodeRabbit:**
-- не запускался. → Open: C0 H0 M1 L0 (#M9).
+- не запускался. → все закрыты в этом плане.
 
 **PR:** —
 
@@ -26,9 +26,6 @@
 ---
 
 ## Средний (противоречия / баги контрактов)
-
-### M9. PowerShell Expand-Archive path quoting
-⬜ В `stage-chocolatey-package.sh` пути `zip_path` / `dest_path` вставляются в `-Command "... '${path}' ..."`; апостроф в пути ломает строку / риск injection. Нужно удвоение `'` или передача через env, без встраивания в текст команды.
 
 ---
 
@@ -51,6 +48,7 @@
 | ✅ #M7 ADO Node24 dual handlers | `task.json` `execution`: `Node20_1` + `Node24`; агент выбирает newest available |
 | ✅ #M8 ADO minimumAgentVersion 4.248.0 | С `3.218.0` → `4.248.0` (первый агент с `Node20_1`) |
 | ✅ #H5 Chocolatey Expand-Archive CRC check | После extract: CRC32 exe vs zip entry (`python3`); fail если нет python3 / нет entry / mismatch — до SHA256/`choco pack` |
+| ✅ #M9 PowerShell Expand-Archive path quoting | Пути через `CHOCO_ZIP_PATH` / `CHOCO_DEST_PATH` env + `$env:…` в `-Command`; без встраивания пути в текст команды |
 
 ---
 
@@ -64,5 +62,4 @@
 
 ## Приоритет фиксов
 
-1. **M9** — безопасный quoting путей для PowerShell Expand-Archive fallback.
-Кросс-релизная очередь: [`TO-DO.md`](TO-DO.md).
+Open C/H/M/L этой дельты пустые. Кросс-релизная очередь: [`TO-DO.md`](TO-DO.md).

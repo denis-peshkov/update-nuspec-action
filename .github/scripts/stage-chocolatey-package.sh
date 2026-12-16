@@ -124,8 +124,9 @@ else
     zip_path="$(cygpath -w "${WINDOWS_ZIP}")"
     dest_path="$(cygpath -w "${extract_dir}")"
   fi
-  powershell -NoProfile -Command \
-    "Expand-Archive -LiteralPath '${zip_path}' -DestinationPath '${dest_path}' -Force"
+  # Pass paths via env — do not embed in -Command (apostrophes would break/inject).
+  CHOCO_ZIP_PATH="${zip_path}" CHOCO_DEST_PATH="${dest_path}" powershell -NoProfile -Command \
+    'Expand-Archive -LiteralPath $env:CHOCO_ZIP_PATH -DestinationPath $env:CHOCO_DEST_PATH -Force'
   if [[ -f "${extract_dir}/update-nuspec.exe" ]]; then
     mv -f "${extract_dir}/update-nuspec.exe" "${STAGING}/tools/"
   else
