@@ -4,6 +4,19 @@ Published versions: [GitHub Releases](https://github.com/denis-peshkov/update-nu
 
 ---
 
+## v3.1.0 — 16 Dec 2026
+
+### Fixed
+
+- Chocolatey packaging on `windows-latest`: extract `update-nuspec.exe` without requiring `unzip` (`unzip` → `tar` → PowerShell `Expand-Archive`).
+
+### Changed
+
+- Azure DevOps task `UpdateNuspec@1`: dual execution handlers `Node20_1` + `Node24` (agent picks the newest available).
+- `minimumAgentVersion` raised to `4.248.0` (first agent with `Node20_1`).
+
+---
+
 ## v3.0.0 — 14 Dec 2026
 
 ### Breaking
