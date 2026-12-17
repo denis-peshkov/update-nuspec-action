@@ -21,7 +21,7 @@ flowchart TD
   subgraph matrix["release-binaries (matrix × 4)"]
     M1["linux-musl · ubuntu"]
     M2["aarch64-macos · macos"]
-    M3["x86_64-macos · macos"]
+    M3["x86_64-macos · macos-15-intel"]
     M4["windows-msvc · windows"]
   end
 
@@ -67,7 +67,7 @@ ci.yml
 ├─ release-binaries (matrix × 4)        [needs: version, fail-fast: false]
 │     ├─ binary-x86_64-unknown-linux-musl       ubuntu-latest
 │     ├─ binary-aarch64-apple-darwin            macos-latest
-│     ├─ binary-x86_64-apple-darwin             macos-latest
+│     ├─ binary-x86_64-apple-darwin             macos-15-intel
 │     └─ binary-x86_64-pc-windows-msvc          windows-latest
 │           │
 │           ├─ всегда:              ado-binary-{target}     (linux + windows)
